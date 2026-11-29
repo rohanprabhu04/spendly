@@ -27,7 +27,7 @@
 
         <div class="hero-actions">
             <a href="{{ url_for('register') }}" class="hero-btn">Create free account</a>
-            <a href="#features" class="hero-btn">See how it works</a>
+            <button type="button" id="open-how-it-works" class="hero-btn">See how it works</button>
         </div>
 
         <div class="hero-preview">
@@ -107,4 +107,75 @@
     </div>
 </section>
 
+<dialog id="how-it-works-modal" class="video-modal" closedby="any" aria-labelledby="how-it-works-title">
+    <div class="video-modal-header">
+        <h1 id="how-it-works-title" class="video-modal-title">See how Spendly works</h1>
+        <button type="button" id="close-how-it-works" class="video-modal-close" aria-label="Close modal" autofocus>&times;</button>
+    </div>
+    <div class="video-modal-body">
+        <div class="video-modal-frame-wrap">
+            <iframe
+                id="how-it-works-video"
+                data-src="https://www.youtube.com/embed/jNQXAC9IVRw?autoplay=1"
+                title="Spendly walkthrough video"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowfullscreen>
+            </iframe>
+        </div>
+    </div>
+</dialog>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+(() => {
+    const openBtn = document.getElementById('open-how-it-works');
+    const closeBtn = document.getElementById('close-how-it-works');
+    const modal = document.getElementById('how-it-works-modal');
+    const videoFrame = document.getElementById('how-it-works-video');
+
+    if (!openBtn || !closeBtn || !modal || !videoFrame) return;
+
+    openBtn.addEventListener('click', () => {
+        if (!videoFrame.getAttribute('src')) {
+            videoFrame.setAttribute('src', videoFrame.dataset.src || '');
+        }
+        modal.showModal();
+    });
+
+    closeBtn.addEventListener('click', () => {
+        modal.close();
+    });
+
+    modal.addEventListener('close', () => {
+        videoFrame.removeAttribute('src');
+    });
+
+    if (!('closedBy' in HTMLDialogElement.prototype)) {
+        const isOutside = (event) => {
+            const rect = modal.getBoundingClientRect();
+            return (
+                event.clientX < rect.left ||
+                event.clientX > rect.right ||
+                event.clientY < rect.top ||
+                event.clientY > rect.bottom
+            );
+        };
+
+        let pressedOutside = false;
+
+        modal.addEventListener('pointerdown', (event) => {
+            pressedOutside = isOutside(event);
+        });
+
+        modal.addEventListener('pointerup', (event) => {
+            if (pressedOutside && isOutside(event)) {
+                modal.close();
+            }
+            pressedOutside = false;
+        });
+    }
+})();
+</script>
 {% endblock %}

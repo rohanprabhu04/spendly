@@ -89,7 +89,9 @@
     font-size: 0.95rem;
     font-weight: 600;
     padding: 0.85rem 1.7rem;
+    border: none;
     border-radius: 10px;
+    cursor: pointer;
     text-decoration: none;
     transition: background 0.2s ease, transform 0.15s ease;
 }
@@ -224,6 +226,103 @@
 .preview-bar-bills {
     width: 38%;
     background: #8673e6;
+}
+
+/* ------------------------------------------------------------------ */
+/* Video modal                                                         */
+/* ------------------------------------------------------------------ */
+
+.video-modal {
+    margin: auto;
+    width: min(92vw, 760px);
+    max-width: none;
+    padding: 0;
+    border: 1px solid #e6e3dc;
+    border-radius: 16px;
+    background: #ffffff;
+    color: #111111;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.22);
+    overflow: hidden;
+}
+
+.video-modal[open] {
+    display: flex;
+    flex-direction: column;
+}
+
+.video-modal:modal {
+    overscroll-behavior: contain;
+}
+
+.video-modal::backdrop {
+    background: rgba(15, 15, 15, 0.65);
+    backdrop-filter: blur(4px);
+    overflow: hidden;
+    overscroll-behavior: contain;
+}
+
+.video-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid #eeebe4;
+}
+
+.video-modal-title {
+    font-family: var(--font-body);
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: #111111;
+    margin: 0;
+}
+
+.video-modal-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2.25rem;
+    min-height: 2.25rem;
+    padding: 0.25rem;
+    border: 1px solid #e4e1da;
+    border-radius: 8px;
+    background: #f7f6f3;
+    color: #111111;
+    font-size: 1.2rem;
+    line-height: 1;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.video-modal-close:hover {
+    background: #eeebe4;
+    border-color: #cfc9be;
+}
+
+.video-modal-close:focus-visible {
+    outline: 2px solid #0f965c;
+    outline-offset: 2px;
+}
+
+.video-modal-body {
+    padding: 1.25rem;
+    background: #f6f5f1;
+}
+
+.video-modal-frame-wrap {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #111111;
+}
+
+.video-modal-frame-wrap iframe {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
 }
 
 /* ------------------------------------------------------------------ */
