@@ -478,6 +478,97 @@ a { color: inherit; text-decoration: none; }
 .auth-switch a:hover { text-decoration: underline; }
 
 /* ------------------------------------------------------------------ */
+/* Legal pages (Terms, Privacy)                                        */
+/* ------------------------------------------------------------------ */
+
+.legal-section {
+    padding: 4rem 2rem 5rem;
+}
+
+.legal-container {
+    max-width: 780px;
+    margin: 0 auto;
+}
+
+.legal-header {
+    margin-bottom: 2.5rem;
+}
+
+.legal-title {
+    font-family: var(--font-display);
+    font-size: clamp(2rem, 1.5rem + 2.5vw, 2.75rem);
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+    margin-bottom: 0.5rem;
+    text-wrap: balance;
+}
+
+.legal-updated {
+    font-size: 0.9rem;
+    color: var(--ink-muted);
+}
+
+.legal-card {
+    background: var(--paper-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 2.5rem;
+}
+
+.legal-block + .legal-block {
+    margin-top: 2rem;
+    padding-top: 2rem;
+    border-top: 1px solid var(--border-soft);
+}
+
+.legal-block h2 {
+    font-family: var(--font-display);
+    font-size: 1.35rem;
+    color: var(--ink);
+    margin-bottom: 0.75rem;
+}
+
+.legal-block p {
+    font-size: 0.95rem;
+    color: var(--ink-soft);
+    line-height: 1.75;
+    max-width: 65ch;
+    text-wrap: pretty;
+    overflow-wrap: break-word;
+}
+
+.legal-block p + p {
+    margin-top: 0.75rem;
+}
+
+.legal-block ul {
+    margin-top: 0.75rem;
+    padding-left: 1.25rem;
+    color: var(--ink-soft);
+    font-size: 0.95rem;
+    line-height: 1.75;
+    max-width: 65ch;
+}
+
+.legal-block li {
+    text-wrap: pretty;
+}
+
+.legal-block a {
+    color: var(--accent);
+    font-weight: 500;
+}
+
+.legal-block a:hover {
+    text-decoration: underline;
+}
+
+.legal-block li + li {
+    margin-top: 0.4rem;
+}
+
+/* ------------------------------------------------------------------ */
 /* Footer                                                              */
 /* ------------------------------------------------------------------ */
 
@@ -527,4 +618,6 @@ a { color: inherit; text-decoration: none; }
 @media (max-width: 600px) {
     .nav-links a:not(.nav-cta) { display: none; }
     .hero { padding: 3rem 1rem 2rem; }
+    .legal-section { padding: 2.5rem 1rem 3rem; }
+    .legal-card { padding: 1.5rem; }
 }
