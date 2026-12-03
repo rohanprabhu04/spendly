@@ -49,12 +49,12 @@ pytest
 **Implemented:**
 - `/` (`GET`) → `landing()` (`landing.html`)
 - `/register` (`GET`, `POST`) → `register()` (`register.html`; creates user account and redirects to `/login`)
-- `/login` (`GET`) → `login()` (`login.html`; `POST /login` not yet implemented)
+- `/login` (`GET`, `POST`) → `login()` (`login.html`; authenticates user session and redirects to `/`)
+- `/logout` (`GET`) → `logout()` (clears user session and redirects to `/login`)
 - `/terms` (`GET`) → `terms()` (`terms.html`)
 - `/privacy` (`GET`) → `privacy()` (`privacy.html`)
 
 **Placeholder Stubs (to be implemented):**
-- `/logout` — Step 3
 - `/profile` — Step 4
 - `/expenses/add` — Step 7
 - `/expenses/<int:id>/edit` — Step 8
