@@ -1,7 +1,30 @@
-from flask import Flask, render_template
+import os
+import re
+import sqlite3
+
+from flask import Flask, flash, redirect, render_template, request, url_for
+from werkzeug.security import generate_password_hash
+
 from database.db import get_db, init_db, seed_db
 
 app = Flask(__name__)
+app.secret_key = os.environ.get("SECRET_KEY", "dev-secret-change-in-production")
+
+EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+
+def _validate_registration(name, email, password):
+    """Validate registration fields and return an error message if invalid."""
+    if not name:
+        return "Full name is required."
+    if not email:
+        return "Email address is required."
+    if not EMAIL_PATTERN.match(email):
+        return "Please enter a valid email address."
+    if len(password) < 8:
+        return "Password must be at least 8 characters long."
+    return None
+
 
 with app.app_context():
     init_db()
@@ -17,9 +40,53 @@ def landing():
     return render_template("landing.html")
 
 
-@app.route("/register")
+@app.route("/register", methods=["GET", "POST"])
 def register():
-    return render_template("register.html")
+    if request.method == "GET":
+        return render_template("register.html")
+
+    name = (request.form.get("name") or "").strip()
+    email = (request.form.get("email") or "").strip().lower()
+    password = request.form.get("password") or ""
+
+    error = _validate_registration(name, email, password)
+    if error:
+        return render_template("register.html", error=error, name=name, email=email)
+
+    conn = get_db()
+    try:
+        existing_user = conn.execute(
+            "SELECT id FROM users WHERE email = ?",
+            (email,),
+        ).fetchone()
+        if existing_user is not None:
+            return render_template(
+                "register.html",
+                error="An account with this email already exists.",
+                name=name,
+                email=email,
+            )
+
+        password_hash = generate_password_hash(password)
+        try:
+            conn.execute(
+                "INSERT INTO users (name, email, password_hash) VALUES (?, ?, ?)",
+                (name, email, password_hash),
+            )
+            conn.commit()
+        except sqlite3.IntegrityError:
+            conn.rollback()
+            return render_template(
+                "register.html",
+                error="An account with this email already exists.",
+                name=name,
+                email=email,
+            )
+    finally:
+        conn.close()
+
+    flash("Account created successfully. Please sign in.", "success")
+    return redirect(url_for("login"))
 
 
 @app.route("/login")

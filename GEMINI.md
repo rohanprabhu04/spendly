@@ -46,12 +46,12 @@ pytest
 
 ## Routes Status (`app.py`)
 
-**Implemented (`GET`):**
-- `/` → `landing()` (`landing.html`)
-- `/register` → `register()` (`register.html`; `POST /register` not yet implemented)
-- `/login` → `login()` (`login.html`; `POST /login` not yet implemented)
-- `/terms` → `terms()` (`terms.html`)
-- `/privacy` → `privacy()` (`privacy.html`)
+**Implemented:**
+- `/` (`GET`) → `landing()` (`landing.html`)
+- `/register` (`GET`, `POST`) → `register()` (`register.html`; creates user account and redirects to `/login`)
+- `/login` (`GET`) → `login()` (`login.html`; `POST /login` not yet implemented)
+- `/terms` (`GET`) → `terms()` (`terms.html`)
+- `/privacy` (`GET`) → `privacy()` (`privacy.html`)
 
 **Placeholder Stubs (to be implemented):**
 - `/logout` — Step 3
