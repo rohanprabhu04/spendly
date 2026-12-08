@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+
+{% block title %}{{ 'Edit Expense' if mode == 'edit' else 'Add Expense' }} — Spendly{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/expenses.css') }}">
+{% endblock %}
+
+{% block content %}
+
+<section class="expenses-section">
+    <div class="expense-form-container">
+
+        <header class="expense-form-header">
+            <span class="expenses-eyebrow">{{ 'Update entry' if mode == 'edit' else 'New entry' }}</span>
+            <h1 class="expenses-title">{{ 'Edit expense' if mode == 'edit' else 'Add expense' }}</h1>
+            <p class="expenses-subtitle">
+                {{ 'Adjust the details below and save your changes.' if mode == 'edit' else 'Record a new transaction in Indian Rupees (₹).' }}
+            </p>
+        </header>
+
+        <article class="expense-form-card">
+            {% if error %}
+            <div class="auth-error" role="alert">{{ error }}</div>
+            {% endif %}
+
+            <form method="POST"
+                  action="{{ url_for('edit_expense', id=expense.id) if mode == 'edit' else url_for('add_expense') }}"
+                  aria-label="{{ 'Edit expense form' if mode == 'edit' else 'Add expense form' }}">
+                <div class="form-group">
+                    <label for="expense-amount">Amount (₹) <span class="required-mark" aria-hidden="true">*</span></label>
+                    <input type="number"
+                           id="expense-amount"
+                           name="amount"
+                           class="form-input"
+                           step="0.01"
+                           min="0.01"
+                           inputmode="decimal"
+                           placeholder="0.00"
+                           value="{{ form_data.amount }}"
+                           aria-describedby="amount-help"
+                           required>
+                    <p id="amount-help" class="form-hint">Enter a positive amount in Indian Rupees.</p>
+                </div>
+
+                <div class="form-group">
+                    <label for="expense-category">Category <span class="required-mark" aria-hidden="true">*</span></label>
+                    <select id="expense-category" name="category" class="form-input form-select" required>
+                        {% for cat in categories %}
+                        <option value="{{ cat }}"{% if form_data.category == cat %} selected{% endif %}>{{ cat }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="expense-date">Date <span class="required-mark" aria-hidden="true">*</span></label>
+                    <input type="date"
+                           id="expense-date"
+                           name="date"
+                           class="form-input"
+                           value="{{ form_data.date }}"
+                           required>
+                </div>
+
+                <div class="form-group">
+                    <label for="expense-description">Description</label>
+                    <input type="text"
+                           id="expense-description"
+                           name="description"
+                           class="form-input"
+                           maxlength="200"
+                           placeholder="Optional note (e.g., Lunch, Metro recharge)"
+                           value="{{ form_data.description }}"
+                           aria-describedby="description-help">
+                    <p id="description-help" class="form-hint">Optional short note, up to 200 characters.</p>
+                </div>
+
+                <div class="form-actions">
+                    <a href="{{ url_for('expenses') }}" class="btn-cancel">Cancel</a>
+                    <button type="submit" class="btn-submit btn-save-expense">
+                        {{ 'Update expense' if mode == 'edit' else 'Save expense' }}
+                    </button>
+                </div>
+            </form>
+        </article>
+
+    </div>
+</section>
+
+{% endblock %}

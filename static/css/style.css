@@ -643,7 +643,9 @@ a { color: inherit; text-decoration: none; }
 }
 
 @media (max-width: 600px) {
-    .nav-links a:not(.nav-cta) { display: none; }
+    .nav-links { gap: 0.65rem; }
+    .nav-links a:not(.nav-cta):not(.nav-link-auth):not(.nav-user) { display: none; }
+    .nav-user { max-width: 110px; padding: 0.3rem 0.55rem; font-size: 0.85rem; }
     .hero { padding: 3rem 1rem 2rem; }
     .legal-section { padding: 2.5rem 1rem 3rem; }
     .legal-card { padding: 1.5rem; }
