@@ -1,6 +1,7 @@
 import os
 import re
 import sqlite3
+from datetime import date, datetime
 from functools import wraps
 
 from flask import Flask, flash, redirect, render_template, request, session, url_for
@@ -35,6 +36,81 @@ def _validate_registration(name, email, password):
         return "Please enter a valid email address."
     if len(password) < 8:
         return "Password must be at least 8 characters long."
+    return None
+
+
+def _build_initials(name):
+    """Return up to two uppercase initials derived from a user's display name."""
+    parts = [part for part in (name or "").split() if part]
+    if not parts:
+        return "U"
+    return "".join(part[0].upper() for part in parts[:2])
+
+
+def _format_member_since(created_at):
+    """Format an SQLite timestamp string as a readable membership date."""
+    if not created_at:
+        return "Recently"
+    try:
+        parsed = datetime.strptime(created_at, "%Y-%m-%d %H:%M:%S")
+        return parsed.strftime("%d %b %Y")
+    except ValueError:
+        return created_at[:10]
+
+
+def _format_inr(amount):
+    """Format a numeric amount in Indian Rupees."""
+    return f"₹{float(amount or 0.0):,.2f}"
+
+
+def _get_user_profile_and_summary(conn, user_id):
+    """Fetch user account metadata and aggregate expense metrics for user_id."""
+    user = conn.execute(
+        "SELECT id, name, email, password_hash, created_at FROM users WHERE id = ?",
+        (user_id,),
+    ).fetchone()
+    if user is None:
+        return None, None
+
+    month_prefix = date.today().strftime("%Y-%m")
+    summary = conn.execute(
+        """
+        SELECT
+            COUNT(*) AS total_count,
+            COALESCE(SUM(amount), 0.0) AS total_spent,
+            COALESCE(SUM(CASE WHEN substr(date, 1, 7) = ? THEN amount ELSE 0.0 END), 0.0) AS month_spent
+        FROM expenses
+        WHERE user_id = ?
+        """,
+        (month_prefix, user_id),
+    ).fetchone()
+    return user, summary
+
+
+def _render_profile(user, summary, **context):
+    """Render the profile template with formatted user and summary metrics."""
+    return render_template(
+        "profile.html",
+        user=user,
+        summary=summary,
+        initials=_build_initials(user["name"]),
+        member_since=_format_member_since(user["created_at"]),
+        total_spent_formatted=_format_inr(summary["total_spent"]),
+        month_spent_formatted=_format_inr(summary["month_spent"]),
+        **context,
+    )
+
+
+def _validate_password_change(stored_hash, current_password, new_password, confirm_password):
+    """Validate password change inputs and return an error message if invalid."""
+    if not current_password or not new_password or not confirm_password:
+        return "All password fields are required."
+    if not check_password_hash(stored_hash, current_password):
+        return "Current password is incorrect."
+    if len(new_password) < 8:
+        return "New password must be at least 8 characters long."
+    if new_password != confirm_password:
+        return "New passwords do not match."
     return None
 
 
@@ -161,13 +237,80 @@ def privacy():
     return render_template("privacy.html")
 
 
+@app.route("/profile", methods=["GET", "POST"])
+@login_required
+def profile():
+    user_id = session["user_id"]
+    conn = get_db()
+    try:
+        user, summary = _get_user_profile_and_summary(conn, user_id)
+        if user is None:
+            session.clear()
+            flash("Please sign in to continue.", "error")
+            return redirect(url_for("login"))
+
+        if request.method == "GET":
+            return _render_profile(user, summary)
+
+        action = (request.form.get("action") or "").strip()
+        if action == "update_name":
+            name = (request.form.get("name") or "").strip()
+            if not name:
+                return _render_profile(
+                    user,
+                    summary,
+                    profile_error="Full name is required.",
+                    name_input=name,
+                )
+
+            conn.execute(
+                "UPDATE users SET name = ? WHERE id = ?",
+                (name, user_id),
+            )
+            conn.commit()
+            session["user_name"] = name
+            flash("Profile name updated.", "success")
+            return redirect(url_for("profile"))
+
+        if action == "change_password":
+            current_password = request.form.get("current_password") or ""
+            new_password = request.form.get("new_password") or ""
+            confirm_password = request.form.get("confirm_password") or ""
+
+            password_error = _validate_password_change(
+                user["password_hash"],
+                current_password,
+                new_password,
+                confirm_password,
+            )
+            if password_error:
+                return _render_profile(
+                    user,
+                    summary,
+                    password_error=password_error,
+                )
+
+            new_hash = generate_password_hash(new_password)
+            conn.execute(
+                "UPDATE users SET password_hash = ? WHERE id = ?",
+                (new_hash, user_id),
+            )
+            conn.commit()
+            flash("Password updated successfully.", "success")
+            return redirect(url_for("profile"))
+
+        return _render_profile(
+            user,
+            summary,
+            profile_error="Invalid profile action.",
+        )
+    finally:
+        conn.close()
+
+
 # ------------------------------------------------------------------ #
 # Placeholder routes — students will implement these                  #
 # ------------------------------------------------------------------ #
-
-@app.route("/profile")
-def profile():
-    return "Profile page — coming in Step 4"
 
 
 @app.route("/expenses/add")
