@@ -1,0 +1,387 @@
+/* ------------------------------------------------------------------ */
+/* Profile page (loaded only on /profile via profile.html)             */
+/* ------------------------------------------------------------------ */
+
+.nav-user[aria-current="page"] {
+    background: var(--accent-light);
+    border-color: var(--accent);
+    color: var(--accent) !important;
+}
+
+.profile-section {
+    padding: 3rem 2rem 4.5rem;
+}
+
+.profile-container {
+    max-width: 960px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+.profile-alerts {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.profile-alerts .auth-error,
+.profile-alerts .auth-success {
+    margin-bottom: 0;
+}
+
+/* ------------------------------------------------------------------ */
+/* Profile header card                                                 */
+/* ------------------------------------------------------------------ */
+
+.profile-hero-card {
+    background: var(--paper-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 1.75rem 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    box-shadow: 0 1px 2px color-mix(in srgb, var(--ink) 4%, transparent);
+}
+
+.profile-identity-wrap {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+    min-width: 0;
+}
+
+.profile-avatar {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: var(--accent-light);
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    letter-spacing: 0.02em;
+    flex-shrink: 0;
+}
+
+.profile-identity {
+    min-width: 0;
+}
+
+.profile-eyebrow {
+    display: inline-block;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 0.25rem;
+}
+
+.profile-name {
+    font-family: var(--font-display);
+    font-size: clamp(1.5rem, 1.25rem + 1vw, 2rem);
+    line-height: 1.2;
+    color: var(--ink);
+    margin-bottom: 0.2rem;
+    overflow-wrap: anywhere;
+}
+
+.profile-email {
+    font-size: 0.95rem;
+    color: var(--ink-soft);
+    margin-bottom: 0.35rem;
+    overflow-wrap: anywhere;
+}
+
+.profile-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.85rem;
+    color: var(--ink-muted);
+}
+
+.profile-inline-icon {
+    flex-shrink: 0;
+    color: var(--ink-muted);
+}
+
+.profile-hero-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex-shrink: 0;
+}
+
+.profile-btn-secondary,
+.profile-btn-outline {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    padding: 0.5rem 1rem;
+    border-radius: var(--radius-sm);
+    font-size: 0.875rem;
+    font-weight: 500;
+    transition: background 0.2s, border-color 0.2s, color 0.2s;
+    white-space: nowrap;
+}
+
+.profile-btn-secondary {
+    background: var(--paper-warm);
+    color: var(--ink);
+    border: 1px solid var(--border);
+}
+
+.profile-btn-secondary:hover {
+    border-color: var(--ink-muted);
+    background: var(--paper);
+}
+
+.profile-btn-outline {
+    background: transparent;
+    color: var(--danger);
+    border: 1px solid var(--border);
+}
+
+.profile-btn-outline:hover {
+    background: var(--danger-light);
+    border-color: var(--danger);
+}
+
+/* ------------------------------------------------------------------ */
+/* Expense summary strip                                               */
+/* ------------------------------------------------------------------ */
+
+.profile-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+.stat-card {
+    background: var(--paper-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 1.25rem 1.5rem;
+    box-shadow: 0 1px 2px color-mix(in srgb, var(--ink) 4%, transparent);
+}
+
+.stat-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 0.65rem;
+}
+
+.stat-label {
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--ink-muted);
+}
+
+.stat-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: var(--radius-sm);
+    background: var(--accent-light);
+    color: var(--accent);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.stat-icon-warm {
+    background: var(--accent-2-light);
+    color: var(--accent-2);
+}
+
+.stat-value {
+    font-family: var(--font-display);
+    font-size: clamp(1.5rem, 1.3rem + 0.8vw, 1.9rem);
+    line-height: 1.2;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+    margin-bottom: 0.25rem;
+}
+
+.stat-caption {
+    font-size: 0.8rem;
+    color: var(--ink-muted);
+}
+
+/* ------------------------------------------------------------------ */
+/* Account settings cards                                              */
+/* ------------------------------------------------------------------ */
+
+.profile-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.5rem;
+    align-items: start;
+}
+
+.profile-card {
+    background: var(--paper-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 1.75rem;
+    box-shadow: 0 1px 2px color-mix(in srgb, var(--ink) 4%, transparent);
+}
+
+.profile-card-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.875rem;
+    margin-bottom: 1.5rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--border-soft);
+}
+
+.profile-card-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: var(--radius-sm);
+    background: var(--paper-warm);
+    border: 1px solid var(--border);
+    color: var(--accent);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.profile-card-title {
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    line-height: 1.25;
+    color: var(--ink);
+    margin-bottom: 0.2rem;
+}
+
+.profile-card-subtitle {
+    font-size: 0.85rem;
+    color: var(--ink-muted);
+}
+
+.required-mark {
+    color: var(--danger);
+}
+
+.profile-card .form-input {
+    min-height: 44px;
+    font-size: max(1rem, 1em);
+}
+
+.profile-card .form-input[readonly] {
+    background: var(--paper-warm);
+    color: var(--ink-muted);
+    cursor: default;
+}
+
+.profile-card .form-input:focus-visible,
+.profile-card .btn-submit:focus-visible,
+.profile-btn-secondary:focus-visible,
+.profile-btn-outline:focus-visible,
+.password-toggle:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.form-hint {
+    margin-top: 0.4rem;
+    font-size: 0.8rem;
+    color: var(--ink-muted);
+}
+
+.password-field {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.password-input {
+    padding-right: 4.5rem;
+}
+
+.password-toggle {
+    position: absolute;
+    right: 0.5rem;
+    background: var(--paper-warm);
+    color: var(--ink-soft);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 0.25rem 0.6rem;
+    font-family: var(--font-body);
+    font-size: 0.78rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: border-color 0.2s, color 0.2s;
+}
+
+.password-toggle:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+.profile-card .btn-submit {
+    min-height: 44px;
+}
+
+/* ------------------------------------------------------------------ */
+/* Responsive                                                          */
+/* ------------------------------------------------------------------ */
+
+@media (max-width: 900px) {
+    .profile-hero-card {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .profile-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 600px) {
+    .profile-section {
+        padding: 2rem 1rem 3rem;
+    }
+
+    .profile-hero-card,
+    .profile-card {
+        padding: 1.25rem;
+    }
+
+    .profile-identity-wrap {
+        align-items: flex-start;
+    }
+
+    .profile-avatar {
+        width: 52px;
+        height: 52px;
+        font-size: 1.25rem;
+    }
+
+    .profile-hero-actions {
+        width: 100%;
+    }
+
+    .profile-btn-secondary,
+    .profile-btn-outline {
+        flex: 1;
+    }
+
+    .profile-stats {
+        grid-template-columns: 1fr;
+    }
+}

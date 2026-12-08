@@ -35,10 +35,12 @@ pytest
   - `landing.html` — Marketing landing page (hero section with static preview card, 3-card features grid, CTA section, and `#how-it-works-modal` `<dialog>` with lazy-loaded YouTube embed).
   - `login.html` — Sign-in form (`POST /login` with `email`, `password`; renders `error` banner if provided).
   - `register.html` — Registration form (`POST /register` with `name`, `email`, `password`; renders `error` banner if provided).
+  - `profile.html` — Authenticated user profile hub (`GET`/`POST /profile`; displays account info, `₹` expense summary, edit-name form, and change-password form).
   - `terms.html` — Terms and Conditions page.
   - `privacy.html` — Privacy Policy page.
 - `static/css/style.css` — Shared design tokens (`:root` variables), layout, navbar/footer, auth forms (`.auth-*`, `.form-*`), legal pages (`.legal-*`), and responsive breakpoints (`900px`, `600px`).
 - `static/css/landing.css` — Landing-page-only styles loaded after `style.css` via `{% block head %}` in `landing.html` (overrides `.hero*` classes and styles `.hero-preview` and `.video-modal`).
+- `static/css/profile.css` — Profile-page-only styles loaded after `style.css` via `{% block head %}` in `profile.html`.
 - `static/js/main.js` — Global JS file loaded by `base.html` (currently a placeholder comment).
 - `requirements.txt` — Pinned Python dependencies.
 - `landing page.png` — Reference mockup for the landing hero section.
@@ -51,11 +53,11 @@ pytest
 - `/register` (`GET`, `POST`) → `register()` (`register.html`; creates user account and redirects to `/login`)
 - `/login` (`GET`, `POST`) → `login()` (`login.html`; authenticates user session and redirects to `/`)
 - `/logout` (`GET`) → `logout()` (clears user session and redirects to `/login`)
+- `/profile` (`GET`, `POST`) → `profile()` (`profile.html`; `@login_required` account details, `₹` expense summary, name update, password change)
 - `/terms` (`GET`) → `terms()` (`terms.html`)
 - `/privacy` (`GET`) → `privacy()` (`privacy.html`)
 
 **Placeholder Stubs (to be implemented):**
-- `/profile` — Step 4
 - `/expenses/add` — Step 7
 - `/expenses/<int:id>/edit` — Step 8
 - `/expenses/<int:id>/delete` — Step 9
