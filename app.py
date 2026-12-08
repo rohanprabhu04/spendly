@@ -1,13 +1,14 @@
+import math
 import os
 import re
 import sqlite3
 from datetime import date, datetime
 from functools import wraps
 
-from flask import Flask, flash, redirect, render_template, request, session, url_for
+from flask import Flask, abort, flash, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from database.db import get_db, init_db, seed_db
+from database.db import CATEGORIES, get_db, init_db, seed_db
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "dev-secret-change-in-production")
@@ -58,9 +59,76 @@ def _format_member_since(created_at):
         return created_at[:10]
 
 
+@app.template_filter("inr")
 def _format_inr(amount):
     """Format a numeric amount in Indian Rupees."""
     return f"₹{float(amount or 0.0):,.2f}"
+
+
+def _extract_expense_form(form):
+    """Extract raw expense form fields for validation and re-rendering."""
+    return {
+        "amount": (form.get("amount") or "").strip(),
+        "category": (form.get("category") or "").strip(),
+        "date": (form.get("date") or "").strip(),
+        "description": (form.get("description") or "").strip(),
+    }
+
+
+def _validate_expense(form_data):
+    """Validate expense form inputs and return (cleaned_data, error_message)."""
+    amount_raw = form_data["amount"]
+    try:
+        parsed_amount = float(amount_raw)
+    except ValueError:
+        return None, "Please enter a valid positive amount."
+
+    rounded_amount = round(parsed_amount, 2)
+    if not math.isfinite(parsed_amount) or rounded_amount <= 0:
+        return None, "Please enter a valid positive amount."
+
+    category = form_data["category"]
+    if category not in CATEGORIES:
+        return None, "Please select a valid category."
+
+    date_str = form_data["date"]
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date_str):
+        return None, "Please enter a valid date (YYYY-MM-DD)."
+    try:
+        datetime.strptime(date_str, "%Y-%m-%d")
+    except ValueError:
+        return None, "Please enter a valid date (YYYY-MM-DD)."
+
+    description = form_data["description"]
+    if len(description) > 200:
+        return None, "Description must be 200 characters or fewer."
+
+    return {
+        "amount": rounded_amount,
+        "category": category,
+        "date": date_str,
+        "description": description or None,
+    }, None
+
+
+def _get_owned_expense(conn, expense_id, user_id):
+    """Return an expense row owned by user_id or abort with 404."""
+    expense = conn.execute(
+        """
+        SELECT id, user_id, amount, category, date, description
+        FROM expenses
+        WHERE id = ? AND user_id = ?
+        """,
+        (expense_id, user_id),
+    ).fetchone()
+    if expense is None:
+        abort(404)
+    return expense
+
+
+def _user_exists(conn, user_id):
+    """Verify that the session user still exists in the database."""
+    return conn.execute("SELECT 1 FROM users WHERE id = ?", (user_id,)).fetchone() is not None
 
 
 def _get_user_profile_and_summary(conn, user_id):
@@ -309,23 +377,173 @@ def profile():
 
 
 # ------------------------------------------------------------------ #
-# Placeholder routes — students will implement these                  #
+# Expense routes                                                      #
 # ------------------------------------------------------------------ #
 
 
-@app.route("/expenses/add")
+@app.route("/expenses")
+@login_required
+def expenses():
+    user_id = session["user_id"]
+    conn = get_db()
+    try:
+        if not _user_exists(conn, user_id):
+            session.clear()
+            flash("Please sign in to continue.", "error")
+            return redirect(url_for("login"))
+
+        rows = conn.execute(
+            """
+            SELECT id, amount, category, date, description
+            FROM expenses
+            WHERE user_id = ?
+            ORDER BY date DESC, id DESC
+            """,
+            (user_id,),
+        ).fetchall()
+    finally:
+        conn.close()
+
+    total_spent = sum(row["amount"] for row in rows)
+    return render_template(
+        "expenses.html",
+        expenses=rows,
+        total_count=len(rows),
+        total_spent_formatted=_format_inr(total_spent),
+    )
+
+
+@app.route("/expenses/add", methods=["GET", "POST"])
+@login_required
 def add_expense():
-    return "Add expense — coming in Step 7"
+    user_id = session["user_id"]
+    if request.method == "GET":
+        return render_template(
+            "expense_form.html",
+            mode="add",
+            categories=CATEGORIES,
+            form_data={
+                "amount": "",
+                "category": CATEGORIES[0],
+                "date": date.today().isoformat(),
+                "description": "",
+            },
+        )
+
+    form_data = _extract_expense_form(request.form)
+    cleaned, error = _validate_expense(form_data)
+    if error:
+        return render_template(
+            "expense_form.html",
+            mode="add",
+            categories=CATEGORIES,
+            form_data=form_data,
+            error=error,
+        )
+
+    conn = get_db()
+    try:
+        if not _user_exists(conn, user_id):
+            session.clear()
+            flash("Please sign in to continue.", "error")
+            return redirect(url_for("login"))
+
+        conn.execute(
+            """
+            INSERT INTO expenses (user_id, amount, category, date, description)
+            VALUES (?, ?, ?, ?, ?)
+            """,
+            (
+                user_id,
+                cleaned["amount"],
+                cleaned["category"],
+                cleaned["date"],
+                cleaned["description"],
+            ),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+    flash("Expense added.", "success")
+    return redirect(url_for("expenses"))
 
 
-@app.route("/expenses/<int:id>/edit")
+@app.route("/expenses/<int:id>/edit", methods=["GET", "POST"])
+@login_required
 def edit_expense(id):
-    return "Edit expense — coming in Step 8"
+    user_id = session["user_id"]
+    conn = get_db()
+    try:
+        expense = _get_owned_expense(conn, id, user_id)
+
+        if request.method == "GET":
+            return render_template(
+                "expense_form.html",
+                mode="edit",
+                expense=expense,
+                categories=CATEGORIES,
+                form_data={
+                    "amount": f"{expense['amount']:.2f}",
+                    "category": expense["category"],
+                    "date": expense["date"],
+                    "description": expense["description"] or "",
+                },
+            )
+
+        form_data = _extract_expense_form(request.form)
+        cleaned, error = _validate_expense(form_data)
+        if error:
+            return render_template(
+                "expense_form.html",
+                mode="edit",
+                expense=expense,
+                categories=CATEGORIES,
+                form_data=form_data,
+                error=error,
+            )
+
+        conn.execute(
+            """
+            UPDATE expenses
+            SET amount = ?, category = ?, date = ?, description = ?
+            WHERE id = ? AND user_id = ?
+            """,
+            (
+                cleaned["amount"],
+                cleaned["category"],
+                cleaned["date"],
+                cleaned["description"],
+                id,
+                user_id,
+            ),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+    flash("Expense updated.", "success")
+    return redirect(url_for("expenses"))
 
 
-@app.route("/expenses/<int:id>/delete")
+@app.route("/expenses/<int:id>/delete", methods=["POST"])
+@login_required
 def delete_expense(id):
-    return "Delete expense — coming in Step 9"
+    user_id = session["user_id"]
+    conn = get_db()
+    try:
+        cursor = conn.execute(
+            "DELETE FROM expenses WHERE id = ? AND user_id = ?",
+            (id, user_id),
+        )
+        if cursor.rowcount == 0:
+            abort(404)
+        conn.commit()
+    finally:
+        conn.close()
+
+    flash("Expense deleted.", "success")
+    return redirect(url_for("expenses"))
 
 
 if __name__ == "__main__":

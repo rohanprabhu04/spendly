@@ -20,6 +20,7 @@
             </a>
             <div class="nav-links">
                 {% if session.get('user_id') %}
+                    <a href="{{ url_for('expenses') }}" class="nav-link-auth"{% if request.endpoint in ('expenses', 'add_expense', 'edit_expense') %} aria-current="page"{% endif %}>Expenses</a>
                     <a href="{{ url_for('profile') }}" class="nav-user"{% if request.endpoint == 'profile' %} aria-current="page"{% endif %}>{{ session.get('user_name') or 'Profile' }}</a>
                     <a href="{{ url_for('logout') }}" class="nav-cta">Sign out</a>
                 {% else %}

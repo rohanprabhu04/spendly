@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+
+{% block title %}Expenses — Spendly{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/expenses.css') }}">
+{% endblock %}
+
+{% block content %}
+
+<section class="expenses-section">
+    <div class="expenses-container">
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="expenses-alerts">
+                    {% for category, message in messages %}
+                        <div class="auth-{{ 'error' if category == 'error' else 'success' }}" role="{{ 'alert' if category == 'error' else 'status' }}">{{ message }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        <header class="expenses-header-card">
+            <div class="expenses-header-copy">
+                <span class="expenses-eyebrow">Expense ledger</span>
+                <h1 class="expenses-title">Your expenses</h1>
+                <p class="expenses-subtitle">Review, add, update, or remove entries from your personal ledger.</p>
+            </div>
+            <div class="expenses-header-actions">
+                <div class="expenses-summary-pill">
+                    <span class="summary-pill-label">{{ total_count }} {{ 'entry' if total_count == 1 else 'entries' }}</span>
+                    <span class="summary-pill-total">{{ total_spent_formatted }}</span>
+                </div>
+                <a href="{{ url_for('add_expense') }}" class="btn-primary expenses-add-btn">Add expense</a>
+            </div>
+        </header>
+
+        {% if expenses %}
+        <div tabindex="0" role="region" aria-labelledby="expenses-table-caption" class="expenses-table-wrapper">
+            <table class="expenses-table">
+                <caption id="expenses-table-caption" class="visually-hidden">Recorded expenses</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Date</th>
+                        <th scope="col">Category</th>
+                        <th scope="col">Description</th>
+                        <th scope="col" class="col-amount">Amount</th>
+                        <th scope="col" class="col-actions">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for expense in expenses %}
+                    <tr>
+                        <th scope="row" class="cell-date">{{ expense.date }}</th>
+                        <td class="cell-category">
+                            <span class="category-badge">{{ expense.category }}</span>
+                        </td>
+                        <td class="cell-description">{{ expense.description or '—' }}</td>
+                        <td class="cell-amount">{{ expense.amount | inr }}</td>
+                        <td class="cell-actions">
+                            <div class="row-actions">
+                                <a href="{{ url_for('edit_expense', id=expense.id) }}" class="btn-action-edit">Edit</a>
+                                <form method="POST" action="{{ url_for('delete_expense', id=expense.id) }}" class="inline-delete-form">
+                                    <button type="submit" class="btn-action-delete" aria-label="Delete {{ expense.category }} expense on {{ expense.date }}">Delete</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <article class="expenses-empty-card">
+            <h2 class="expenses-empty-title">No expenses recorded yet</h2>
+            <p class="expenses-empty-body">Start logging your daily spending to see category breakdowns and monthly totals on your profile.</p>
+            <a href="{{ url_for('add_expense') }}" class="btn-primary">Add your first expense</a>
+        </article>
+        {% endif %}
+
+    </div>
+</section>
+
+{% endblock %}
