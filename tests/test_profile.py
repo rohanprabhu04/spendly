@@ -64,6 +64,25 @@ def test_profile_renders_demo_user_details_and_summary(client):
     assert "₹4,769.25" in html
     assert 'aria-current="page"' in html
     assert "static/css/profile.css" in html
+    assert "Expenses by category" in html
+
+    expected_categories = [
+        ("Bills", "1 entry", "₹1,499.00", "31.4%"),
+        ("Shopping", "1 entry", "₹1,250.75", "26.2%"),
+        ("Health", "1 entry", "₹650.00", "13.6%"),
+        ("Entertainment", "1 entry", "₹499.00", "10.5%"),
+        ("Food", "2 entries", "₹430.50", "9.0%"),
+        ("Other", "1 entry", "₹320.00", "6.7%"),
+        ("Transport", "1 entry", "₹120.00", "2.5%"),
+    ]
+    positions = []
+    for category, count_label, amount_str, share_str in expected_categories:
+        assert category in html
+        assert count_label in html
+        assert amount_str in html
+        assert share_str in html
+        positions.append(html.index(f">{category}<"))
+    assert positions == sorted(positions)
 
 
 def test_profile_renders_zero_summary_for_new_user(client):
@@ -89,6 +108,9 @@ def test_profile_renders_zero_summary_for_new_user(client):
     assert ">AM<" in html
     assert ">0<" in html
     assert "₹0.00" in html
+    assert "Expenses by category" in html
+    assert "No expenses recorded yet." in html
+    assert "₹1,499.00" not in html
 
 
 def test_profile_update_name_success_syncs_db_and_session(client):

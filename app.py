@@ -131,14 +131,33 @@ def _user_exists(conn, user_id):
     return conn.execute("SELECT 1 FROM users WHERE id = ?", (user_id,)).fetchone() is not None
 
 
+def _build_category_breakdown(category_rows, total_spent):
+    """Build sorted category summary entries with formatted totals and share."""
+    total_value = float(total_spent or 0.0)
+    breakdown = []
+    for row in category_rows:
+        category_total = float(row["category_total"] or 0.0)
+        share_pct = round((category_total / total_value) * 100, 1) if total_value > 0 else 0.0
+        breakdown.append(
+            {
+                "category": row["category"],
+                "expense_count": row["expense_count"],
+                "total": category_total,
+                "total_formatted": _format_inr(category_total),
+                "share_pct": share_pct,
+            }
+        )
+    return breakdown
+
+
 def _get_user_profile_and_summary(conn, user_id):
-    """Fetch user account metadata and aggregate expense metrics for user_id."""
+    """Fetch user metadata, aggregate metrics, and category breakdown for user_id."""
     user = conn.execute(
         "SELECT id, name, email, password_hash, created_at FROM users WHERE id = ?",
         (user_id,),
     ).fetchone()
     if user is None:
-        return None, None
+        return None, None, []
 
     month_prefix = date.today().strftime("%Y-%m")
     summary = conn.execute(
@@ -152,15 +171,30 @@ def _get_user_profile_and_summary(conn, user_id):
         """,
         (month_prefix, user_id),
     ).fetchone()
-    return user, summary
+    category_rows = conn.execute(
+        """
+        SELECT
+            category,
+            COUNT(*) AS expense_count,
+            COALESCE(SUM(amount), 0.0) AS category_total
+        FROM expenses
+        WHERE user_id = ?
+        GROUP BY category
+        ORDER BY category_total DESC, category ASC
+        """,
+        (user_id,),
+    ).fetchall()
+    category_breakdown = _build_category_breakdown(category_rows, summary["total_spent"])
+    return user, summary, category_breakdown
 
 
-def _render_profile(user, summary, **context):
-    """Render the profile template with formatted user and summary metrics."""
+def _render_profile(user, summary, category_breakdown, **context):
+    """Render the profile template with formatted user, summary, and category metrics."""
     return render_template(
         "profile.html",
         user=user,
         summary=summary,
+        category_breakdown=category_breakdown,
         initials=_build_initials(user["name"]),
         member_since=_format_member_since(user["created_at"]),
         total_spent_formatted=_format_inr(summary["total_spent"]),
@@ -311,14 +345,14 @@ def profile():
     user_id = session["user_id"]
     conn = get_db()
     try:
-        user, summary = _get_user_profile_and_summary(conn, user_id)
+        user, summary, category_breakdown = _get_user_profile_and_summary(conn, user_id)
         if user is None:
             session.clear()
             flash("Please sign in to continue.", "error")
             return redirect(url_for("login"))
 
         if request.method == "GET":
-            return _render_profile(user, summary)
+            return _render_profile(user, summary, category_breakdown)
 
         action = (request.form.get("action") or "").strip()
         if action == "update_name":
@@ -327,6 +361,7 @@ def profile():
                 return _render_profile(
                     user,
                     summary,
+                    category_breakdown,
                     profile_error="Full name is required.",
                     name_input=name,
                 )
@@ -355,6 +390,7 @@ def profile():
                 return _render_profile(
                     user,
                     summary,
+                    category_breakdown,
                     password_error=password_error,
                 )
 
@@ -370,6 +406,7 @@ def profile():
         return _render_profile(
             user,
             summary,
+            category_breakdown,
             profile_error="Invalid profile action.",
         )
     finally:

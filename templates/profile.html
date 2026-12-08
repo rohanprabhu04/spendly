@@ -94,6 +94,45 @@
             </article>
         </section>
 
+        <article class="profile-card category-card" aria-labelledby="category-breakdown-heading">
+            <header class="profile-card-header">
+                <span class="profile-card-icon" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z"></path>
+                        <path d="M21.21 15.89A10 10 0 1 1 8 2.83"></path>
+                    </svg>
+                </span>
+                <div>
+                    <h2 id="category-breakdown-heading" class="profile-card-title">Expenses by category</h2>
+                    <p class="profile-card-subtitle">All-time spending grouped by category.</p>
+                </div>
+            </header>
+
+            {% if category_breakdown %}
+            <ul class="category-list">
+                {% for item in category_breakdown %}
+                <li class="category-item">
+                    <div class="category-row">
+                        <div class="category-meta">
+                            <span class="category-name">{{ item.category }}</span>
+                            <span class="category-count">{{ item.expense_count }} {{ 'entry' if item.expense_count == 1 else 'entries' }}</span>
+                        </div>
+                        <div class="category-values">
+                            <span class="category-amount">{{ item.total_formatted }}</span>
+                            <span class="category-share">{{ item.share_pct }}%</span>
+                        </div>
+                    </div>
+                    <div class="category-bar-track" aria-hidden="true">
+                        <div class="category-bar-fill" style="width: {{ item.share_pct }}%;"></div>
+                    </div>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <p class="category-empty">No expenses recorded yet. Add your first expense to see your spending breakdown by category.</p>
+            {% endif %}
+        </article>
+
         <div class="profile-grid">
             <article class="profile-card">
                 <header class="profile-card-header">
