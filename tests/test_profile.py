@@ -49,7 +49,7 @@ def test_profile_requires_login_on_get_and_post(client):
     assert "Please sign in to continue." in login_html
 
 
-def test_profile_renders_demo_user_details_and_summary(client):
+def test_profile_renders_demo_user_details_without_expense_stats(client):
     _sign_in_demo(client)
 
     res = client.get("/profile")
@@ -60,32 +60,17 @@ def test_profile_renders_demo_user_details_and_summary(client):
     assert "demo@spendly.com" in html
     assert ">DU<" in html
     assert "Member since" in html
-    assert ">8<" in html
-    assert "₹4,769.25" in html
+    assert "Manage expenses" in html
     assert 'aria-current="page"' in html
     assert "static/css/profile.css" in html
-    assert "Expenses by category" in html
 
-    expected_categories = [
-        ("Bills", "1 entry", "₹1,499.00", "31.4%"),
-        ("Shopping", "1 entry", "₹1,250.75", "26.2%"),
-        ("Health", "1 entry", "₹650.00", "13.6%"),
-        ("Entertainment", "1 entry", "₹499.00", "10.5%"),
-        ("Food", "2 entries", "₹430.50", "9.0%"),
-        ("Other", "1 entry", "₹320.00", "6.7%"),
-        ("Transport", "1 entry", "₹120.00", "2.5%"),
-    ]
-    positions = []
-    for category, count_label, amount_str, share_str in expected_categories:
-        assert category in html
-        assert count_label in html
-        assert amount_str in html
-        assert share_str in html
-        positions.append(html.index(f">{category}<"))
-    assert positions == sorted(positions)
+    assert "Recorded expenses" not in html
+    assert "All-time spent" not in html
+    assert "Expenses by category" not in html
+    assert "₹4,769.25" not in html
 
 
-def test_profile_renders_zero_summary_for_new_user(client):
+def test_profile_renders_new_user_details_without_expense_stats(client):
     client.post(
         "/register",
         data={
@@ -106,10 +91,10 @@ def test_profile_renders_zero_summary_for_new_user(client):
     assert "Aarav Mehta" in html
     assert "aarav@example.com" in html
     assert ">AM<" in html
-    assert ">0<" in html
-    assert "₹0.00" in html
-    assert "Expenses by category" in html
-    assert "No expenses recorded yet." in html
+    assert "Recorded expenses" not in html
+    assert "Expenses by category" not in html
+    assert "No expenses recorded yet." not in html
+    assert "₹0.00" not in html
     assert "₹1,499.00" not in html
 
 

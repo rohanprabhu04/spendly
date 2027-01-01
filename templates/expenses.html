@@ -25,16 +25,165 @@
             <div class="expenses-header-copy">
                 <span class="expenses-eyebrow">Expense ledger</span>
                 <h1 class="expenses-title">Your expenses</h1>
-                <p class="expenses-subtitle">Review, add, update, or remove entries from your personal ledger.</p>
+                <p class="expenses-subtitle">Filter by date range, inspect category totals, and manage your entries.</p>
             </div>
             <div class="expenses-header-actions">
                 <div class="expenses-summary-pill">
-                    <span class="summary-pill-label">{{ total_count }} {{ 'entry' if total_count == 1 else 'entries' }}</span>
+                    <span class="summary-pill-label">{{ total_count }} {{ 'entry' if total_count == 1 else 'entries' }}{% if has_active_filter %} (filtered){% endif %}</span>
                     <span class="summary-pill-total">{{ total_spent_formatted }}</span>
                 </div>
                 <a href="{{ url_for('add_expense') }}" class="btn-primary expenses-add-btn">Add expense</a>
             </div>
         </header>
+
+        <article class="expenses-filter-card" aria-labelledby="date-filter-heading">
+            <search>
+                <div class="filter-header-row">
+                    <div>
+                        <h2 id="date-filter-heading" class="filter-title">Filter by date</h2>
+                        <p class="filter-subtitle">Narrow your summary stats, category breakdown, and ledger rows to a date window.</p>
+                    </div>
+                    <nav class="filter-presets" aria-label="Date range presets">
+                        {% for preset in presets %}
+                            {% if preset.start_date or preset.end_date %}
+                                <a href="{{ url_for('expenses', start_date=preset.start_date, end_date=preset.end_date) }}"
+                                   class="filter-preset-link"{% if preset.active %} aria-current="true"{% endif %}>{{ preset.label }}</a>
+                            {% else %}
+                                <a href="{{ url_for('expenses') }}"
+                                   class="filter-preset-link"{% if preset.active %} aria-current="true"{% endif %}>{{ preset.label }}</a>
+                            {% endif %}
+                        {% endfor %}
+                    </nav>
+                </div>
+
+                {% if filter_error %}
+                <div id="date-filter-error" class="auth-error filter-error-banner" role="alert">{{ filter_error }}</div>
+                {% endif %}
+
+                <form method="GET"
+                      action="{{ url_for('expenses') }}"
+                      class="expenses-filter-form"
+                      aria-labelledby="date-filter-heading">
+                    <div class="filter-fields">
+                        <div class="filter-field">
+                            <label for="filter-start-date">From date</label>
+                            <input type="date"
+                                   id="filter-start-date"
+                                   name="start_date"
+                                   class="form-input"
+                                   value="{{ filter_inputs.start_date }}"
+                                   {% if filter_error %}aria-invalid="true" aria-describedby="date-filter-error"{% endif %}>
+                        </div>
+                        <div class="filter-field">
+                            <label for="filter-end-date">To date</label>
+                            <input type="date"
+                                   id="filter-end-date"
+                                   name="end_date"
+                                   class="form-input"
+                                   value="{{ filter_inputs.end_date }}"
+                                   {% if filter_error %}aria-invalid="true" aria-describedby="date-filter-error"{% endif %}>
+                        </div>
+                    </div>
+                    <div class="filter-actions">
+                        <button type="submit" class="btn-primary btn-filter-apply">Apply filter</button>
+                        {% if has_active_filter or filter_error %}
+                        <a href="{{ url_for('expenses') }}" class="btn-cancel btn-filter-clear">Clear</a>
+                        {% endif %}
+                    </div>
+                </form>
+            </search>
+        </article>
+
+        <section class="expenses-stats" aria-label="Expense summary">
+            <article class="stat-card">
+                <header class="stat-card-header">
+                    <span class="stat-label">Recorded expenses</span>
+                    <span class="stat-icon" aria-hidden="true">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"></path>
+                            <path d="M8 7h8"></path>
+                            <path d="M8 11h8"></path>
+                            <path d="M8 15h5"></path>
+                        </svg>
+                    </span>
+                </header>
+                <p class="stat-value">{{ total_count }}</p>
+                <p class="stat-caption">{{ 'Matching entries' if has_active_filter else 'Total entries logged' }}</p>
+            </article>
+
+            <article class="stat-card">
+                <header class="stat-card-header">
+                    <span class="stat-label">Total spent</span>
+                    <span class="stat-icon" aria-hidden="true">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"></path>
+                            <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"></path>
+                        </svg>
+                    </span>
+                </header>
+                <p class="stat-value">{{ total_spent_formatted }}</p>
+                <p class="stat-caption">{{ 'In selected date range' if has_active_filter else 'Across all categories' }}</p>
+            </article>
+
+            <article class="stat-card">
+                <header class="stat-card-header">
+                    <span class="stat-label">This month</span>
+                    <span class="stat-icon stat-icon-warm" aria-hidden="true">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M8 2v4"></path>
+                            <path d="M16 2v4"></path>
+                            <rect width="18" height="18" x="3" y="4" rx="2"></rect>
+                            <path d="M3 10h18"></path>
+                        </svg>
+                    </span>
+                </header>
+                <p class="stat-value">{{ month_spent_formatted }}</p>
+                <p class="stat-caption">{{ 'Current month in range' if has_active_filter else 'Current month spend' }}</p>
+            </article>
+        </section>
+
+        <article class="expenses-category-card" aria-labelledby="category-breakdown-heading">
+            <header class="category-card-header">
+                <span class="category-card-icon" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z"></path>
+                        <path d="M21.21 15.89A10 10 0 1 1 8 2.83"></path>
+                    </svg>
+                </span>
+                <div>
+                    <h2 id="category-breakdown-heading" class="category-card-title">Expenses by category</h2>
+                    <p class="category-card-subtitle">
+                        {{ 'Spending grouped by category for the selected range.' if has_active_filter else 'All-time spending grouped by category.' }}
+                    </p>
+                </div>
+            </header>
+
+            {% if category_breakdown %}
+            <ul class="category-list">
+                {% for item in category_breakdown %}
+                <li class="category-item">
+                    <div class="category-row">
+                        <div class="category-meta">
+                            <span class="category-name">{{ item.category }}</span>
+                            <span class="category-count">{{ item.expense_count }} {{ 'entry' if item.expense_count == 1 else 'entries' }}</span>
+                        </div>
+                        <div class="category-values">
+                            <span class="category-amount">{{ item.total_formatted }}</span>
+                            <span class="category-share">{{ item.share_pct }}%</span>
+                        </div>
+                    </div>
+                    <div class="category-bar-track" aria-hidden="true">
+                        <div class="category-bar-fill" style="width: {{ item.share_pct }}%;"></div>
+                    </div>
+                </li>
+                {% endfor %}
+            </ul>
+            {% elif has_active_filter %}
+            <p class="category-empty">No expenses match this date range. Clear the filter or widen your dates to see category totals.</p>
+            {% else %}
+            <p class="category-empty">No expenses recorded yet. Add your first expense to see your spending breakdown by category.</p>
+            {% endif %}
+        </article>
 
         {% if expenses %}
         <div tabindex="0" role="region" aria-labelledby="expenses-table-caption" class="expenses-table-wrapper">
@@ -71,10 +220,19 @@
                 </tbody>
             </table>
         </div>
+        {% elif has_active_filter %}
+        <article class="expenses-empty-card">
+            <h2 class="expenses-empty-title">No expenses match this date range</h2>
+            <p class="expenses-empty-body">Try adjusting your start or end date, or clear the filter to view all recorded expenses.</p>
+            <div class="empty-actions">
+                <a href="{{ url_for('expenses') }}" class="btn-primary">Clear filter</a>
+                <a href="{{ url_for('add_expense') }}" class="btn-cancel">Add expense</a>
+            </div>
+        </article>
         {% else %}
         <article class="expenses-empty-card">
             <h2 class="expenses-empty-title">No expenses recorded yet</h2>
-            <p class="expenses-empty-body">Start logging your daily spending to see category breakdowns and monthly totals on your profile.</p>
+            <p class="expenses-empty-body">Start logging your daily spending to see category breakdowns and monthly totals here.</p>
             <a href="{{ url_for('add_expense') }}" class="btn-primary">Add your first expense</a>
         </article>
         {% endif %}

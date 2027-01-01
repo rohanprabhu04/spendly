@@ -100,3 +100,59 @@ def seed_db():
         conn.commit()
     finally:
         conn.close()
+
+
+def get_user_by_id(conn, user_id):
+    """Fetch user account metadata (including password_hash for verification) by id."""
+    return conn.execute(
+        "SELECT id, name, email, password_hash, created_at FROM users WHERE id = ?",
+        (user_id,),
+    ).fetchone()
+
+
+def get_expenses_dashboard_data(conn, user_id, month_prefix, start_date=None, end_date=None):
+    """Query filtered expense rows, summary aggregates, and category totals using static SQL."""
+    filter_params = (user_id, start_date, start_date, end_date, end_date)
+    rows = conn.execute(
+        """
+        SELECT id, amount, category, date, description
+        FROM expenses
+        WHERE user_id = ?
+          AND (? IS NULL OR date >= ?)
+          AND (? IS NULL OR date <= ?)
+        ORDER BY date DESC, id DESC
+        """,
+        filter_params,
+    ).fetchall()
+
+    summary = conn.execute(
+        """
+        SELECT
+            COUNT(*) AS total_count,
+            COALESCE(SUM(amount), 0.0) AS total_spent,
+            COALESCE(SUM(CASE WHEN substr(date, 1, 7) = ? THEN amount ELSE 0.0 END), 0.0) AS month_spent
+        FROM expenses
+        WHERE user_id = ?
+          AND (? IS NULL OR date >= ?)
+          AND (? IS NULL OR date <= ?)
+        """,
+        (month_prefix, *filter_params),
+    ).fetchone()
+
+    category_rows = conn.execute(
+        """
+        SELECT
+            category,
+            COUNT(*) AS expense_count,
+            COALESCE(SUM(amount), 0.0) AS category_total
+        FROM expenses
+        WHERE user_id = ?
+          AND (? IS NULL OR date >= ?)
+          AND (? IS NULL OR date <= ?)
+        GROUP BY category
+        ORDER BY category_total DESC, category ASC
+        """,
+        filter_params,
+    ).fetchall()
+
+    return rows, summary, category_rows

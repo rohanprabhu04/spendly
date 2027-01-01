@@ -1,14 +1,22 @@
+import calendar
 import math
 import os
 import re
 import sqlite3
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from functools import wraps
 
 from flask import Flask, abort, flash, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from database.db import CATEGORIES, get_db, init_db, seed_db
+from database.db import (
+    CATEGORIES,
+    get_db,
+    get_expenses_dashboard_data,
+    get_user_by_id,
+    init_db,
+    seed_db,
+)
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "dev-secret-change-in-production")
@@ -92,11 +100,7 @@ def _validate_expense(form_data):
         return None, "Please select a valid category."
 
     date_str = form_data["date"]
-    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date_str):
-        return None, "Please enter a valid date (YYYY-MM-DD)."
-    try:
-        datetime.strptime(date_str, "%Y-%m-%d")
-    except ValueError:
+    if _parse_iso_date(date_str) is None:
         return None, "Please enter a valid date (YYYY-MM-DD)."
 
     description = form_data["description"]
@@ -150,57 +154,132 @@ def _build_category_breakdown(category_rows, total_spent):
     return breakdown
 
 
-def _get_user_profile_and_summary(conn, user_id):
-    """Fetch user metadata, aggregate metrics, and category breakdown for user_id."""
-    user = conn.execute(
-        "SELECT id, name, email, password_hash, created_at FROM users WHERE id = ?",
-        (user_id,),
-    ).fetchone()
-    if user is None:
-        return None, None, []
-
-    month_prefix = date.today().strftime("%Y-%m")
-    summary = conn.execute(
-        """
-        SELECT
-            COUNT(*) AS total_count,
-            COALESCE(SUM(amount), 0.0) AS total_spent,
-            COALESCE(SUM(CASE WHEN substr(date, 1, 7) = ? THEN amount ELSE 0.0 END), 0.0) AS month_spent
-        FROM expenses
-        WHERE user_id = ?
-        """,
-        (month_prefix, user_id),
-    ).fetchone()
-    category_rows = conn.execute(
-        """
-        SELECT
-            category,
-            COUNT(*) AS expense_count,
-            COALESCE(SUM(amount), 0.0) AS category_total
-        FROM expenses
-        WHERE user_id = ?
-        GROUP BY category
-        ORDER BY category_total DESC, category ASC
-        """,
-        (user_id,),
-    ).fetchall()
-    category_breakdown = _build_category_breakdown(category_rows, summary["total_spent"])
-    return user, summary, category_breakdown
-
-
-def _render_profile(user, summary, category_breakdown, **context):
-    """Render the profile template with formatted user, summary, and category metrics."""
+def _render_profile(user, **context):
+    """Render the profile template with non-sensitive user metadata."""
+    public_user = {
+        "id": user["id"],
+        "name": user["name"],
+        "email": user["email"],
+    }
     return render_template(
         "profile.html",
-        user=user,
-        summary=summary,
-        category_breakdown=category_breakdown,
+        user=public_user,
         initials=_build_initials(user["name"]),
         member_since=_format_member_since(user["created_at"]),
-        total_spent_formatted=_format_inr(summary["total_spent"]),
-        month_spent_formatted=_format_inr(summary["month_spent"]),
         **context,
     )
+
+
+def _parse_iso_date(raw_value):
+    """Validate a YYYY-MM-DD string and return a date object, or None if invalid."""
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", raw_value):
+        return None
+    try:
+        return datetime.strptime(raw_value, "%Y-%m-%d").date()
+    except ValueError:
+        return None
+
+
+def _extract_and_validate_date_filter(args):
+    """Parse and validate optional start_date and end_date query parameters."""
+    start_raw = (args.get("start_date") or "").strip()
+    end_raw = (args.get("end_date") or "").strip()
+    inputs = {"start_date": start_raw, "end_date": end_raw}
+
+    if not start_raw and not end_raw:
+        return {
+            "start_date": None,
+            "end_date": None,
+            "inputs": inputs,
+            "error": None,
+            "is_active": False,
+        }
+
+    start_dt = _parse_iso_date(start_raw) if start_raw else None
+    end_dt = _parse_iso_date(end_raw) if end_raw else None
+
+    if (start_raw and start_dt is None) or (end_raw and end_dt is None):
+        return {
+            "start_date": None,
+            "end_date": None,
+            "inputs": inputs,
+            "error": "Please enter valid dates in YYYY-MM-DD format.",
+            "is_active": False,
+        }
+
+    if start_dt and end_dt and start_dt > end_dt:
+        return {
+            "start_date": None,
+            "end_date": None,
+            "inputs": inputs,
+            "error": "Start date cannot be after end date.",
+            "is_active": False,
+        }
+
+    return {
+        "start_date": start_raw or None,
+        "end_date": end_raw or None,
+        "inputs": inputs,
+        "error": None,
+        "is_active": True,
+    }
+
+
+def _build_date_presets(today, active_start, active_end, has_error=False):
+    """Build quick date-range presets relative to today with active state."""
+    month_start = today.replace(day=1)
+    month_last_day = calendar.monthrange(today.year, today.month)[1]
+    month_end = today.replace(day=month_last_day)
+
+    prev_month_end = month_start - timedelta(days=1)
+    prev_month_start = prev_month_end.replace(day=1)
+    last_7_start = today - timedelta(days=6)
+
+    presets = [
+        {"key": "all", "label": "All time", "start_date": "", "end_date": ""},
+        {
+            "key": "this_month",
+            "label": "This month",
+            "start_date": month_start.isoformat(),
+            "end_date": month_end.isoformat(),
+        },
+        {
+            "key": "last_month",
+            "label": "Last month",
+            "start_date": prev_month_start.isoformat(),
+            "end_date": prev_month_end.isoformat(),
+        },
+        {
+            "key": "last_7_days",
+            "label": "Last 7 days",
+            "start_date": last_7_start.isoformat(),
+            "end_date": today.isoformat(),
+        },
+    ]
+
+    curr_start = active_start or ""
+    curr_end = active_end or ""
+    for preset in presets:
+        preset["active"] = (
+            not has_error
+            and curr_start == preset["start_date"]
+            and curr_end == preset["end_date"]
+        )
+    return presets
+
+
+def _get_expenses_dashboard(conn, user_id, start_date=None, end_date=None):
+    """Fetch filtered expense rows, summary metrics, and category breakdown."""
+    month_prefix = date.today().strftime("%Y-%m")
+    rows, summary, category_rows = get_expenses_dashboard_data(
+        conn,
+        user_id,
+        month_prefix,
+        start_date=start_date,
+        end_date=end_date,
+    )
+    category_breakdown = _build_category_breakdown(category_rows, summary["total_spent"])
+    return rows, summary, category_breakdown
 
 
 def _validate_password_change(stored_hash, current_password, new_password, confirm_password):
@@ -345,14 +424,14 @@ def profile():
     user_id = session["user_id"]
     conn = get_db()
     try:
-        user, summary, category_breakdown = _get_user_profile_and_summary(conn, user_id)
+        user = get_user_by_id(conn, user_id)
         if user is None:
             session.clear()
             flash("Please sign in to continue.", "error")
             return redirect(url_for("login"))
 
         if request.method == "GET":
-            return _render_profile(user, summary, category_breakdown)
+            return _render_profile(user)
 
         action = (request.form.get("action") or "").strip()
         if action == "update_name":
@@ -360,8 +439,6 @@ def profile():
             if not name:
                 return _render_profile(
                     user,
-                    summary,
-                    category_breakdown,
                     profile_error="Full name is required.",
                     name_input=name,
                 )
@@ -389,8 +466,6 @@ def profile():
             if password_error:
                 return _render_profile(
                     user,
-                    summary,
-                    category_breakdown,
                     password_error=password_error,
                 )
 
@@ -405,8 +480,6 @@ def profile():
 
         return _render_profile(
             user,
-            summary,
-            category_breakdown,
             profile_error="Invalid profile action.",
         )
     finally:
@@ -422,6 +495,8 @@ def profile():
 @login_required
 def expenses():
     user_id = session["user_id"]
+    date_filter = _extract_and_validate_date_filter(request.args)
+
     conn = get_db()
     try:
         if not _user_exists(conn, user_id):
@@ -429,24 +504,33 @@ def expenses():
             flash("Please sign in to continue.", "error")
             return redirect(url_for("login"))
 
-        rows = conn.execute(
-            """
-            SELECT id, amount, category, date, description
-            FROM expenses
-            WHERE user_id = ?
-            ORDER BY date DESC, id DESC
-            """,
-            (user_id,),
-        ).fetchall()
+        rows, summary, category_breakdown = _get_expenses_dashboard(
+            conn,
+            user_id,
+            start_date=date_filter["start_date"],
+            end_date=date_filter["end_date"],
+        )
     finally:
         conn.close()
 
-    total_spent = sum(row["amount"] for row in rows)
+    presets = _build_date_presets(
+        date.today(),
+        date_filter["start_date"],
+        date_filter["end_date"],
+        has_error=bool(date_filter["error"]),
+    )
+
     return render_template(
         "expenses.html",
         expenses=rows,
-        total_count=len(rows),
-        total_spent_formatted=_format_inr(total_spent),
+        total_count=summary["total_count"],
+        total_spent_formatted=_format_inr(summary["total_spent"]),
+        month_spent_formatted=_format_inr(summary["month_spent"]),
+        category_breakdown=category_breakdown,
+        filter_inputs=date_filter["inputs"],
+        filter_error=date_filter["error"],
+        has_active_filter=date_filter["is_active"],
+        presets=presets,
     )
 
 
