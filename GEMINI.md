@@ -35,8 +35,8 @@ pytest
   - `landing.html` — Marketing landing page (hero section with static preview card, 3-card features grid, CTA section, and `#how-it-works-modal` `<dialog>` with lazy-loaded YouTube embed).
   - `login.html` — Sign-in form (`POST /login` with `email`, `password`; renders `error` banner if provided).
   - `register.html` — Registration form (`POST /register` with `name`, `email`, `password`; renders `error` banner if provided).
-  - `profile.html` — Authenticated user profile hub (`GET`/`POST /profile`; displays account info, `₹` expense summary, edit-name form, and change-password form).
-  - `expenses.html` — Authenticated expense ledger (`GET /expenses`; lists user-owned expenses with `₹` totals and Edit/Delete actions).
+  - `profile.html` — Authenticated user profile hub (`GET`/`POST /profile`; displays account info, edit-name form, and change-password form).
+  - `expenses.html` — Authenticated expense ledger (`GET /expenses`; supports optional `start_date`/`end_date` filtering and presets across summary stats, category breakdown, and user-owned expense rows with `₹` totals and Edit/Delete actions).
   - `expense_form.html` — Shared Add/Edit expense form (`GET`/`POST /expenses/add`, `GET`/`POST /expenses/<int:id>/edit`).
   - `terms.html` — Terms and Conditions page.
   - `privacy.html` — Privacy Policy page.
@@ -56,8 +56,8 @@ pytest
 - `/register` (`GET`, `POST`) → `register()` (`register.html`; creates user account and redirects to `/login`)
 - `/login` (`GET`, `POST`) → `login()` (`login.html`; authenticates user session and redirects to `/`)
 - `/logout` (`GET`) → `logout()` (clears user session and redirects to `/login`)
-- `/profile` (`GET`, `POST`) → `profile()` (`profile.html`; `@login_required` account details, `₹` expense summary, name update, password change)
-- `/expenses` (`GET`) → `expenses()` (`expenses.html`; `@login_required` user-scoped expense list and `₹` total)
+- `/profile` (`GET`, `POST`) → `profile()` (`profile.html`; `@login_required` account details, name update, password change)
+- `/expenses` (`GET`) → `expenses()` (`expenses.html`; `@login_required` date-filterable expense ledger, `₹` summary stats, and category breakdown)
 - `/expenses/add` (`GET`, `POST`) → `add_expense()` (`expense_form.html`; `@login_required` create expense)
 - `/expenses/<int:id>/edit` (`GET`, `POST`) → `edit_expense(id)` (`expense_form.html`; `@login_required` ownership-checked update)
 - `/expenses/<int:id>/delete` (`POST`) → `delete_expense(id)` (`@login_required` ownership-checked delete)
